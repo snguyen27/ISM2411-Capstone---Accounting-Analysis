@@ -1,5 +1,7 @@
 
 import pandas as pd
+import matplotlib.pyplot as plt
+
 
 #------------1. LOAD-----------
 df = pd.read_csv("data/capstone_accounting.csv")
@@ -182,7 +184,8 @@ print("\nLate Payment Percentage:")
 print(df["is_late"].mean() * 100)
 
 #-----5. BUSINESS QUESTION 1-------------
-# Which vendors have the highest percentage of late payments?
+#Question:
+# Which vendors and terms get paid late most ofen?
 
 vendor_analysis = (
     df.groupby("vendor")
@@ -226,6 +229,63 @@ plt.tight_layout()
 # Save chart
 plt.savefig(
     "charts/vendor_late_payments.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
+
+#-----------6. BUSINESS QUESTION 2----------
+#Question:
+#Which departments spend the most, and on what?
+
+department_analysis = (
+    df.groupby("department")
+    .agg(
+        total_spending=("amount", "sum"),
+        total_invoices=("invoice_number", "count")
+    )
+    .reset_index()
+)
+
+department_analysis = department_analysis.sort_values(
+    "total_spending", ascending=False
+)
+
+print("\nDepartment Spending Analysis:")
+print(department_analysis)
+
+# Analyze spending by department and expense category
+category_department = (
+    df.groupby(["department", "expense_category"])["amount"]
+    .sum()
+    .reset_index()
+)
+
+category_department = category_department.sort_values(
+    "amount", ascending=False
+)
+
+print("\nSpending by Department and Category:")
+print(category_department)
+
+# Create department spending chart
+plt.figure(figsize=(10, 6))
+
+plt.barh(
+    department_analysis["department"],
+    department_analysis["total_spending"]
+)
+
+plt.title("Total Net Spending by Department")
+plt.xlabel("Total Net Spending ($)")
+plt.ylabel("Department")
+
+plt.tight_layout()
+
+plt.savefig(
+    "charts/department_spending.png",
     dpi=300,
     bbox_inches="tight"
 )
