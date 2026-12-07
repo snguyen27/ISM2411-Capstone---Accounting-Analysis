@@ -1,86 +1,87 @@
 
 import pandas as pd
 
+#------------1. LOAD-----------
 df = pd.read_csv("data/capstone_accounting.csv")
 
-# print("Dataset shape:")
-# print(df.shape)
+print("Dataset shape:")
+print(df.shape)
 
-# print("\nFirst five rows:")
-# print(df.head())
+print("\nFirst five rows:")
+print(df.head())
 
-# print("\nDataset information:")
-# df.info()
+print("\nDataset information:")
+df.info()
 
-# print("\nMissing values:")
-# print(df.isnull().sum())
+print("\nMissing values:")
+print(df.isnull().sum())
 
-# print("\nDescriptive statistics:")
-# print(df.describe())
+print("\nDescriptive statistics:")
+print(df.describe())
 
-# #-------Assessing Data-------------
+#-------2. CLEAN-------------
 
-# #Check for duplicate rows
-# print("\nDuplicate rows:")
-# print(df.duplicated().sum())
+#Check for duplicate rows
+print("\nDuplicate rows:")
+print(df.duplicated().sum())
 
-# # Examine expense categories
-# print("\nExpense categories:")
-# print(df["Expense Category"].value_counts())
+# Examine expense categories
+print("\nExpense categories:")
+print(df["Expense Category"].value_counts())
 
-# # Examine departments
-# print("\nDepartments:")
-# print(df["Department"].value_counts(dropna=False))
+# Examine departments
+print("\nDepartments:")
+print(df["Department"].value_counts(dropna=False))
 
-# # Examine payment terms
-# print("\nPayment terms:")
-# print(df["Payment Terms"].value_counts())
+# Examine payment terms
+print("\nPayment terms:")
+print(df["Payment Terms"].value_counts())
 
-# # Investigate unusual payment periods
-# print("\nInvoices with 9999 days to pay:")
-# print(df[df["Days To Pay"] == 9999])
+# Investigate unusual payment periods
+print("\nInvoices with 9999 days to pay:")
+print(df[df["Days To Pay"] == 9999])
 
-# # Check for negative or zero payment periods
-# print("\nPayment periods below zero:")
-# print(df[df["Days To Pay"] < 0])
+# Check for negative or zero payment periods
+print("\nPayment periods below zero:")
+print(df[df["Days To Pay"] < 0])
 
-# # Examine negative invoice amounts
-# amount_numeric = (
-#     df["Amount"]
-#     .str.replace("$", "", regex=False)
-#     .str.replace(",", "", regex=False)
-#     .astype(float)
-# )
+# Examine negative invoice amounts
+amount_numeric = (
+    df["Amount"]
+    .str.replace("$", "", regex=False)
+    .str.replace(",", "", regex=False)
+    .astype(float)
+)
 
-# print("\nNegative invoice amounts:")
-# print(amount_numeric[amount_numeric < 0].describe())
-# print("Number of negative amounts:", (amount_numeric < 0).sum())
+print("\nNegative invoice amounts:")
+print(amount_numeric[amount_numeric < 0].describe())
+print("Number of negative amounts:", (amount_numeric < 0).sum())
 
-# # Examine invoice dates that cannot be parsed
-# parsed_dates = pd.to_datetime(
-#     df["Invoice Date"], errors="coerce", format="mixed"
-# )
+# Examine invoice dates that cannot be parsed
+parsed_dates = pd.to_datetime(
+    df["Invoice Date"], errors="coerce", format="mixed"
+)
 
-# print("\nUnparseable invoice dates:")
-# print(df[parsed_dates.isna()]["Invoice Date"].value_counts(dropna=False))
+print("\nUnparseable invoice dates:")
+print(df[parsed_dates.isna()]["Invoice Date"].value_counts(dropna=False))
 
-# # Examine invoice amount statistics
-# print("\nInvoice amount statistics:")
-# print(amount_numeric.describe())
+# Examine invoice amount statistics
+print("\nInvoice amount statistics:")
+print(amount_numeric.describe())
 
-# # Examine unusually large invoice amounts
-# print("\nLargest invoice amounts:")
-# print(amount_numeric.nlargest(10))
+# Examine unusually large invoice amounts
+print("\nLargest invoice amounts:")
+print(amount_numeric.nlargest(10))
 
-# # Examine unusually small invoice amounts
-# print("\nSmallest invoice amounts:")
-# print(amount_numeric.nsmallest(10))
+# Examine unusually small invoice amounts
+print("\nSmallest invoice amounts:")
+print(amount_numeric.nsmallest(10))
 
-# # Examine payment days without the 9999 placeholders
-# print("\nPayment days without placeholders:")
-# print(df.loc[df["Days To Pay"] != 9999, "Days To Pay"].describe())
+# Examine payment days without the 9999 placeholders
+print("\nPayment days without placeholders:")
+print(df.loc[df["Days To Pay"] != 9999, "Days To Pay"].describe())
 
-#-----------------Cleaning Process------------------
+#-----------------3. DERIVED COLUMNS------------------
 
 # Standardize column names
 df.columns = df.columns.str.lower().str.replace(" ", "_")
@@ -133,8 +134,6 @@ df.to_csv("data/clean_data.csv", index=False)
 
 print("\nClean data saved successfully!")
 
-#-----------Analyze monthly spending--------
-
 # Extract month from invoice date
 df["month"] = df["invoice_date"].dt.month
 
@@ -160,6 +159,8 @@ print(df[[
     "is_late"
 ]].head(10))
 
+#----------4. DESCRIPTIVE SUMMARY---------
+
 # Basic statistics for invoice amounts
 print("\nInvoice Amount Summary:")
 print(df["amount"].describe())
@@ -179,3 +180,55 @@ print(df["days_to_pay"].mean())
 # Percentage of late payments
 print("\nLate Payment Percentage:")
 print(df["is_late"].mean() * 100)
+
+#-----5. BUSINESS QUESTION 1-------------
+# Which vendors have the highest percentage of late payments?
+
+vendor_analysis = (
+    df.groupby("vendor")
+    .agg(
+        total_invoices=("is_late", "count"),
+        late_invoices=("is_late", "sum"),
+        late_percentage=("is_late", "mean")
+    )
+    .reset_index()
+)
+
+vendor_analysis["late_percentage"] *= 100
+
+vendor_analysis = vendor_analysis.sort_values(
+    "late_percentage", ascending=False
+)
+
+print("\nVendor Late Payment Analysis:")
+print(vendor_analysis.head(10))
+
+
+import matplotlib.pyplot as plt
+
+# Top 10 vendors
+top_vendors = vendor_analysis.head(10).sort_values(
+    "late_percentage"
+)
+
+# Horizontal bar chart
+plt.figure(figsize=(10, 6))
+plt.barh(
+    top_vendors["vendor"],
+    top_vendors["late_percentage"]
+)
+
+plt.title("Top 10 Vendors by Late Payment Percentage")
+plt.xlabel("Late Payment Percentage (%)")
+plt.ylabel("Vendor")
+plt.tight_layout()
+
+# Save chart
+plt.savefig(
+    "charts/vendor_late_payments.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
