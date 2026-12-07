@@ -132,3 +132,50 @@ print(df["department"].value_counts())
 df.to_csv("data/clean_data.csv", index=False)
 
 print("\nClean data saved successfully!")
+
+#-----------Analyze monthly spending--------
+
+# Extract month from invoice date
+df["month"] = df["invoice_date"].dt.month
+
+# convert payment terms into numerical days
+df["term_days"] = df["payment_terms"].map({
+    "Net 15": 15,
+    "Net 30": 30,
+    "Net 60": 60
+})
+
+# Identify late payments
+df["is_late"] = (
+    df["days_to_pay"] > df["term_days"]
+).where(df["days_to_pay"].notna())
+
+print("\nDerived Columns:")
+print(df[[
+    "invoice_date",
+    "month",
+    "payment_terms",
+    "term_days",
+    "days_to_pay",
+    "is_late"
+]].head(10))
+
+# Basic statistics for invoice amounts
+print("\nInvoice Amount Summary:")
+print(df["amount"].describe())
+
+# Total net spending
+print("\nTotal Net Spending:")
+print(df["amount"].sum())
+
+# Total number of invoices
+print("\nTotal Invoices:")
+print(len(df))
+
+# Average payment time
+print("\nAverage Days to Pay:")
+print(df["days_to_pay"].mean())
+
+# Percentage of late payments
+print("\nLate Payment Percentage:")
+print(df["is_late"].mean() * 100)
