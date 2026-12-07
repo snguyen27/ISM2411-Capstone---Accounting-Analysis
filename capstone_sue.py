@@ -197,6 +197,27 @@ vendor_analysis = (
     .reset_index()
 )
 
+# Analyze late payments by payment terms
+terms_analysis = (
+    df.groupby("payment_terms")
+    .agg(
+        total_invoices=("is_late", "count"),
+        late_invoices=("is_late", "sum"),
+        late_percentage=("is_late", "mean")
+    )
+    .reset_index()
+)
+
+terms_analysis["late_percentage"] *= 100
+
+terms_analysis = terms_analysis.sort_values(
+    "late_percentage", ascending=False
+)
+
+print("\nLate Payments by Payment Terms:")
+print(terms_analysis)
+
+
 vendor_analysis["late_percentage"] *= 100
 
 vendor_analysis = vendor_analysis.sort_values(
@@ -269,6 +290,51 @@ category_department = category_department.sort_values(
 
 print("\nSpending by Department and Category:")
 print(category_department)
+
+# Create a stacked bar chart showing spending by expense category for each department
+
+department_category_pivot = category_department.pivot(
+    index="department",
+    columns="expense_category",
+    values="amount"
+).fillna(0)
+
+# Sort departments by total spending
+department_category_pivot = department_category_pivot.loc[
+    department_analysis.set_index("department")["total_spending"]
+    .sort_values()
+    .index
+]
+
+# Create stacked bar chart
+department_category_pivot.plot(
+    kind="barh",
+    stacked=True,
+    figsize=(12, 7),
+    colormap="tab20"
+)
+
+plt.title("Department Spending by Expense Category")
+plt.xlabel("Total Net Spending ($)")
+plt.ylabel("Department")
+plt.legend(
+    title="Expense Category",
+    bbox_to_anchor=(1.05, 1),
+    loc="upper left"
+)
+
+plt.tight_layout()
+
+# Save chart
+plt.savefig(
+    "charts/department_category_spending.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
+
 
 # Create department spending chart
 plt.figure(figsize=(10, 6))
