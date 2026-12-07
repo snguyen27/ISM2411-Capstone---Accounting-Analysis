@@ -292,3 +292,49 @@ plt.savefig(
 
 plt.show()
 plt.close()
+
+#------------7. BUSINESS QUESTION 3----------
+# Question:
+# -Does spending jump at the start or end of the year?
+
+monthly_spending = (
+    df.dropna(subset=["month"])
+    .groupby("month")
+    .agg(
+        total_spending=("amount", "sum"),
+        total_invoices=("invoice_number", "count")
+    )
+    .reset_index()
+)
+
+print("\nMonthly Spending Analysis:")
+print(monthly_spending)
+
+# Create monthly spending chart
+plt.figure(figsize=(10, 6))
+
+plt.bar(
+    monthly_spending["month"],
+    monthly_spending["total_spending"]
+)
+
+plt.title("Monthly Net Spending in 2025")
+plt.xlabel("Month")
+plt.ylabel("Total Net Spending ($)")
+
+plt.xticks(
+    range(1, 13),
+    ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
+     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+)
+
+plt.tight_layout()
+
+plt.savefig(
+    "charts/monthly_spending.png",
+    dpi=300,
+    bbox_inches="tight"
+)
+
+plt.show()
+plt.close()
