@@ -1,3 +1,14 @@
+"""
+#ISM2411 Capstone — [Accounting] Analysis
+#Author: [Sue Nguyen]
+#Date:   [12/6/2026]
+#Business Questions:
+ # 1. [Which vendors and terms get paid late most ofen?
+  #2. [Which departments spend the most, and on what?]
+  #3. [Does spending jump at the start or the end of the year?]
+
+AI Disclosure: I used AI to discuss this project with me along away. ChatGPT and I are like friends discussing on a project. 
+"""
 
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -404,3 +415,8 @@ plt.savefig(
 
 plt.show()
 plt.close()
+
+#---------8. SAVE CLEAN DATA -------------
+
+df.to_csv("data/clean_data.csv", index=False)
+print("Cleaned data saved successfully!")
